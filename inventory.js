@@ -1,392 +1,3 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Inventory Manager</title>
-<style>
-:root {
-  --bg: #f0ede8;
-  --card: #ffffff;
-  --border: #e8e5e0;
-  --text: #111111;
-  --muted: #999999;
-  --accent: #111111;
-  --green: #16a34a;
-  --red: #dc2626;
-  --yellow: #d97706;
-  --tag-bg: #f3f0eb;
-  --shadow: 0 2px 16px rgba(0,0,0,0.07);
-}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: 'Helvetica Neue', Arial, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
-
-/* ── Header ── */
-.header {
-  background: #fff;
-  border-bottom: 1px solid var(--border);
-  padding: 0 2rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 60px;
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-.header-left { display: flex; align-items: center; gap: 16px; }
-.brand { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; }
-.brand span { color: #888; font-weight: 400; }
-.stat-pill {
-  background: var(--tag-bg); border-radius: 20px; padding: 4px 12px;
-  font-size: 11px; color: #666; display: flex; align-items: center; gap: 6px;
-}
-.stat-pill b { color: #111; }
-.header-right { display: flex; gap: 10px; align-items: center; }
-
-/* ── Toolbar ── */
-.toolbar {
-  padding: 1rem 2rem;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.search-box {
-  flex: 1; min-width: 200px; max-width: 320px;
-  padding: 8px 14px; border: 1.5px solid var(--border);
-  border-radius: 8px; font-size: 13px; outline: none; background: #fff;
-}
-.search-box:focus { border-color: #111; }
-.filter-btn {
-  padding: 8px 14px; border: 1.5px solid var(--border); border-radius: 8px;
-  font-size: 12px; background: #fff; cursor: pointer; color: #555;
-  transition: all 0.15s; white-space: nowrap;
-}
-.filter-btn:hover, .filter-btn.active { background: #111; color: #fff; border-color: #111; }
-
-/* ── Grid ── */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 16px;
-  padding: 0 2rem 2rem;
-}
-
-/* ── Product Card ── */
-.product-card {
-  background: var(--card);
-  border-radius: 14px;
-  overflow: hidden;
-  box-shadow: var(--shadow);
-  border: 1px solid var(--border);
-  transition: box-shadow 0.2s;
-  display: flex;
-  flex-direction: column;
-}
-.product-card:hover { box-shadow: 0 6px 28px rgba(0,0,0,0.11); }
-.product-card.out-of-stock { opacity: 0.6; }
-
-/* Image area */
-.card-img-wrap {
-  position: relative;
-  width: 100%;
-  padding-top: 75%;
-  background: #f5f3ef;
-  overflow: hidden;
-  cursor: zoom-in;
-}
-.card-img-wrap img {
-  position: absolute;
-  inset: 0; width: 100%; height: 100%;
-  object-fit: cover;
-  transition: transform 0.3s;
-}
-.card-img-wrap:hover img { transform: scale(1.04); }
-.img-placeholder {
-  position: absolute; inset: 0;
-  display: flex; flex-direction: column;
-  align-items: center; justify-content: center;
-  gap: 6px; color: #ccc;
-}
-.img-placeholder .icon { font-size: 28px; }
-.img-placeholder p { font-size: 11px; }
-
-.stock-badge {
-  position: absolute; top: 10px; right: 10px;
-  padding: 3px 9px; border-radius: 20px;
-  font-size: 10px; font-weight: 700; letter-spacing: 0.3px;
-}
-.stock-badge.in  { background: rgba(22,163,74,0.15); color: #15803d; }
-.stock-badge.low { background: rgba(217,119,6,0.15);  color: #b45309; }
-.stock-badge.out { background: rgba(220,38,38,0.12);  color: #b91c1c; }
-
-.img-edit-btn {
-  position: absolute; bottom: 8px; right: 8px;
-  background: rgba(0,0,0,0.55); color: #fff; border: none;
-  border-radius: 6px; padding: 4px 9px; font-size: 11px;
-  cursor: pointer; opacity: 0; transition: opacity 0.2s;
-}
-.card-img-wrap:hover .img-edit-btn { opacity: 1; }
-
-/* Card body */
-.card-body { padding: 14px 14px 10px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
-
-.card-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.card-name { font-size: 13.5px; font-weight: 700; color: #111; line-height: 1.3; flex: 1; }
-.card-price { font-size: 13px; font-weight: 700; color: #111; white-space: nowrap; }
-
-/* Sizes */
-.sizes-label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: #aaa; margin-bottom: 6px; }
-.sizes-grid { display: flex; flex-wrap: wrap; gap: 6px; }
-.size-item {
-  display: flex; flex-direction: column; align-items: center;
-  background: var(--tag-bg); border-radius: 8px; padding: 6px 8px;
-  min-width: 48px;
-}
-.size-label { font-size: 9px; color: #888; margin-bottom: 4px; font-weight: 600; letter-spacing: 0.5px; }
-.size-controls { display: flex; align-items: center; gap: 4px; }
-.size-btn {
-  width: 20px; height: 20px; border-radius: 4px; border: none;
-  background: #e0ddd8; color: #333; font-size: 13px; font-weight: 700;
-  cursor: pointer; display: flex; align-items: center; justify-content: center;
-  transition: background 0.1s; line-height: 1; padding: 0;
-}
-.size-btn:hover { background: #111; color: #fff; }
-.size-count {
-  font-size: 13px; font-weight: 700; color: #111;
-  min-width: 18px; text-align: center;
-}
-.size-count.zero { color: #ccc; }
-.size-count.low  { color: var(--yellow); }
-
-/* Colors */
-.colors-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-.color-tag {
-  display: flex; align-items: center; gap: 4px;
-  background: var(--tag-bg); border-radius: 20px;
-  padding: 3px 8px 3px 6px; font-size: 11px; color: #444;
-}
-.color-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.1); }
-.color-remove { background: none; border: none; color: #aaa; cursor: pointer; font-size: 13px; line-height: 1; padding: 0 0 0 2px; }
-.color-remove:hover { color: var(--red); }
-.add-color-btn {
-  background: none; border: 1.5px dashed #ccc; border-radius: 20px;
-  padding: 3px 10px; font-size: 11px; color: #aaa; cursor: pointer;
-  transition: all 0.15s;
-}
-.add-color-btn:hover { border-color: #111; color: #111; }
-
-/* Card footer */
-.card-footer {
-  padding: 8px 14px 12px;
-  display: flex; gap: 6px;
-  border-top: 1px solid #f3f0eb;
-  margin-top: auto;
-}
-.footer-btn {
-  flex: 1; padding: 7px; border: 1.5px solid var(--border);
-  border-radius: 8px; font-size: 11px; font-weight: 600;
-  cursor: pointer; background: #fff; color: #555;
-  transition: all 0.15s; text-align: center;
-}
-.footer-btn:hover { background: #111; color: #fff; border-color: #111; }
-.footer-btn.danger:hover { background: var(--red); border-color: var(--red); color: #fff; }
-
-/* ── Buttons ── */
-.btn {
-  padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
-  cursor: pointer; border: none; transition: all 0.15s;
-}
-.btn-primary { background: #111; color: #fff; }
-.btn-primary:hover { background: #333; }
-.btn-outline { background: #fff; color: #111; border: 1.5px solid #ddd; }
-.btn-outline:hover { border-color: #111; }
-.btn-green { background: #16a34a; color: #fff; }
-.btn-green:hover { background: #15803d; }
-
-/* ── Modal ── */
-.modal-overlay {
-  display: none; position: fixed; inset: 0;
-  background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
-  z-index: 500; align-items: center; justify-content: center;
-}
-.modal-overlay.open { display: flex; }
-.modal {
-  background: #fff; border-radius: 16px; padding: 2rem;
-  max-width: 440px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
-  animation: slideUp 0.2s ease;
-}
-@keyframes slideUp { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-.modal h2 { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
-.modal .modal-sub { font-size: 12px; color: #999; margin-bottom: 1.4rem; }
-.modal-field { margin-bottom: 14px; }
-.modal-field label { display: block; font-size: 11px; font-weight: 600; color: #666; margin-bottom: 5px; letter-spacing: 0.3px; text-transform: uppercase; }
-.modal-field input, .modal-field textarea {
-  width: 100%; padding: 9px 12px; border: 1.5px solid #e5e5e5;
-  border-radius: 8px; font-size: 13px; color: #111; outline: none;
-  background: #fafafa; transition: border 0.15s; font-family: inherit;
-}
-.modal-field input:focus, .modal-field textarea:focus { border-color: #111; background: #fff; }
-.modal-field textarea { resize: vertical; min-height: 60px; }
-.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.2rem; }
-
-/* Color picker modal */
-.color-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-.color-preset {
-  width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
-  border: 2px solid transparent; transition: transform 0.1s, border-color 0.1s;
-}
-.color-preset:hover { transform: scale(1.15); }
-.color-preset.selected { border-color: #111; }
-
-/* Add product modal */
-.drive-hint { font-size: 11px; color: #aaa; margin-top: 4px; }
-
-/* Lightbox */
-#lightbox {
-  display: none; position: fixed; inset: 0; z-index: 1000;
-  background: rgba(5,5,5,0.93); backdrop-filter: blur(10px);
-  align-items: center; justify-content: center; cursor: zoom-out;
-}
-#lightbox.open { display: flex; }
-#lightbox img { max-width: 88vw; max-height: 85vh; object-fit: contain; border-radius: 8px; cursor: default; }
-#lightbox-name { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); color: rgba(255,255,255,0.7); font-size: 13px; text-align: center; }
-#lightbox-close { position: fixed; top: 20px; right: 24px; background: rgba(255,255,255,0.12); border: none; color: #fff; width: 38px; height: 38px; border-radius: 50%; font-size: 18px; cursor: pointer; }
-
-/* Toast */
-.toast {
-  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
-  background: #111; color: #fff; padding: 10px 20px; border-radius: 30px;
-  font-size: 13px; z-index: 2000; opacity: 0; pointer-events: none;
-  transition: opacity 0.3s; white-space: nowrap;
-}
-.toast.show { opacity: 1; }
-
-/* Empty state */
-.empty { text-align: center; padding: 4rem 2rem; color: #aaa; grid-column: 1/-1; }
-.empty .icon { font-size: 48px; margin-bottom: 12px; }
-
-/* Low stock warning row */
-.low-stock-bar {
-  background: #fffbeb; border-bottom: 1px solid #fde68a;
-  padding: 8px 2rem; font-size: 12px; color: #92400e;
-  display: none; align-items: center; gap: 8px;
-}
-.low-stock-bar.show { display: flex; }
-</style>
-</head>
-<body>
-
-<!-- Header -->
-<div class="header">
-  <div class="header-left">
-    <div class="brand">Inventory <span>Manager</span></div>
-    <div class="stat-pill">Total: <b id="stat-total">0</b></div>
-    <div class="stat-pill">In Stock: <b id="stat-in">0</b></div>
-    <div class="stat-pill" style="color:#b45309">Low: <b id="stat-low">0</b></div>
-    <div class="stat-pill" style="color:#b91c1c">Out: <b id="stat-out">0</b></div>
-  </div>
-  <div class="header-right">
-    <button class="btn btn-outline" onclick="openAddProduct()">+ Add Product</button>
-    <button class="btn btn-primary" onclick="exportHTML()">⬇ Export HTML</button>
-  </div>
-</div>
-
-<!-- Low stock bar -->
-<div class="low-stock-bar" id="lowStockBar">
-  ⚠️ <span id="lowStockText"></span>
-</div>
-
-<!-- Toolbar -->
-<div class="toolbar">
-  <input class="search-box" type="text" placeholder="🔍  Search products..." oninput="applyFilters()" id="searchInput">
-  <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
-  <button class="filter-btn" onclick="setFilter('in', this)">In Stock</button>
-  <button class="filter-btn" onclick="setFilter('low', this)">Low Stock</button>
-  <button class="filter-btn" onclick="setFilter('out', this)">Out of Stock</button>
-</div>
-
-<!-- Grid -->
-<div class="grid" id="productGrid"></div>
-
-<!-- Lightbox -->
-<div id="lightbox" onclick="closeLightbox()">
-  <button id="lightbox-close" onclick="closeLightbox()">✕</button>
-  <img id="lightbox-img" src="" alt="" onclick="event.stopPropagation()">
-  <div id="lightbox-name"></div>
-</div>
-
-<!-- Add Product Modal -->
-<div class="modal-overlay" id="addProductModal">
-  <div class="modal">
-    <h2>Add New Product</h2>
-    <p class="modal-sub">Fill in the product details below</p>
-    <div class="modal-field">
-      <label>Product Name *</label>
-      <input type="text" id="np-name" placeholder="e.g. Red Silk Kurtha">
-    </div>
-    <div class="modal-field">
-      <label>Price (Rs.)</label>
-      <input type="number" id="np-price" placeholder="e.g. 5500">
-    </div>
-    <div class="modal-field">
-      <label>Google Drive Image Link</label>
-      <input type="text" id="np-img" placeholder="https://drive.google.com/file/d/...">
-      <div class="drive-hint">Paste any Google Drive sharing link — make sure it's set to "Anyone can view"</div>
-    </div>
-    <div class="modal-actions">
-      <button class="btn btn-outline" onclick="closeModal('addProductModal')">Cancel</button>
-      <button class="btn btn-primary" onclick="addProduct()">Add Product</button>
-    </div>
-  </div>
-</div>
-
-<!-- Image Edit Modal -->
-<div class="modal-overlay" id="imgModal">
-  <div class="modal">
-    <h2>Update Product Image</h2>
-    <p class="modal-sub" id="imgModal-name"></p>
-    <div class="modal-field">
-      <label>Google Drive Image Link</label>
-      <input type="text" id="img-url-input" placeholder="https://drive.google.com/file/d/...">
-      <div class="drive-hint">Paste the sharing link from Google Drive. File must be shared as "Anyone with the link can view".</div>
-    </div>
-    <div class="modal-actions">
-      <button class="btn btn-outline" onclick="closeModal('imgModal')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveImage()">Save Image</button>
-    </div>
-  </div>
-</div>
-
-<!-- Color Modal -->
-<div class="modal-overlay" id="colorModal">
-  <div class="modal">
-    <h2>Add Color</h2>
-    <p class="modal-sub" id="colorModal-name"></p>
-    <div class="modal-field">
-      <label>Pick a preset</label>
-      <div class="color-presets" id="colorPresets"></div>
-    </div>
-    <div class="modal-field">
-      <label>Or type custom color name</label>
-      <input type="text" id="color-name-input" placeholder="e.g. Mustard Yellow">
-    </div>
-    <div class="modal-field">
-      <label>Color (hex)</label>
-      <input type="color" id="color-hex-input" value="#ff9900" style="width:60px;height:36px;border-radius:6px;border:1.5px solid #ddd;cursor:pointer;padding:2px;">
-    </div>
-    <div class="modal-actions">
-      <button class="btn btn-outline" onclick="closeModal('colorModal')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveColor()">Add Color</button>
-    </div>
-  </div>
-</div>
-
-<!-- Toast -->
-<div class="toast" id="toast"></div>
-
-<script>
 // ── Initial product data ────────────────────────────────────────────────────
 const INITIAL_PRODUCTS = [
   {id:1,  name:"Kurtha - Rose Pink Set",           price:7000,  driveId:"11O1NrE0qNrquHyxu0n0h81kR2fe8htwg"},
@@ -465,6 +76,7 @@ const COLOR_PRESETS = [
 // ── State ─────────────────────────────────────────────────────────────────
 let products = [];
 let currentFilter = 'all';
+let currentSizeFilter = 'all';
 let editingProductId = null;
 let selectedColorHex = '#ff9900';
 let nextId = 51;
@@ -552,7 +164,8 @@ function applyFilters() {
     const matchQ = p.name.toLowerCase().includes(q);
     const status = stockStatus(p);
     const matchF = currentFilter === 'all' || status === currentFilter;
-    return matchQ && matchF;
+    const matchSize = currentSizeFilter === 'all' || ((p.sizes && p.sizes[currentSizeFilter]) > 0);
+    return matchQ && matchF && matchSize;
   });
 
   if (filtered.length === 0) {
@@ -576,6 +189,9 @@ function buildCard(p) {
   const card = document.createElement('div');
   card.className = `product-card${status === 'out' ? ' out-of-stock' : ''}`;
   card.dataset.id = p.id;
+
+  // S.N number (global index in products array)
+  const globalIdx = products.findIndex(x => x.id === p.id) + 1;
 
   // Image
   const imgHtml = imgUrl
@@ -609,6 +225,7 @@ function buildCard(p) {
 
   card.innerHTML = `
     <div class="card-img-wrap">
+      <div class="sn-badge">#${globalIdx}</div>
       ${imgHtml}
       <div class="stock-badge ${badgeClass}">${badgeText}</div>
       <button class="img-edit-btn" onclick="openImgModal(${p.id})">📷 Edit Image</button>
@@ -694,6 +311,13 @@ function setFilter(f, btn) {
   currentFilter = f;
   document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
+  applyFilters();
+}
+
+function setSizeFilter(s) {
+  currentSizeFilter = s;
+  document.querySelectorAll('.size-filter-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll(`.size-filter-btn[data-size="${s}"]`).forEach(b => b.classList.add('active'));
   applyFilters();
 }
 
@@ -881,6 +505,3 @@ function loadDefaults() { /* not used in exported version */ }`
 
 // ── Start ─────────────────────────────────────────────────────────────────
 init();
-</script>
-</body>
-</html>

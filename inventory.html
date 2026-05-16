@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventory Manager</title>
+<link rel="stylesheet" href="inventory.css">
+</head>
+
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-left">
+    <div class="brand">Inventory <span>Manager</span></div>
+    <div class="stat-pill">Total: <b id="stat-total">0</b></div>
+    <div class="stat-pill">In Stock: <b id="stat-in">0</b></div>
+    <div class="stat-pill" style="color:#b45309">Low: <b id="stat-low">0</b></div>
+    <div class="stat-pill" style="color:#b91c1c">Out: <b id="stat-out">0</b></div>
+  </div>
+  <div class="header-right">
+    <button class="btn btn-outline" onclick="openImageSearch()" title="Search by photo">🔍 Photo Search</button>
+    <button class="btn btn-outline" onclick="openAddProduct()">+ Add Product</button>
+    <button class="btn btn-primary" onclick="exportHTML()">⬇ Export HTML</button>
+  </div>
+</div>
+
+<!-- Low stock bar -->
+<div class="low-stock-bar" id="lowStockBar">
+  ⚠️ <span id="lowStockText"></span>
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <input class="search-box" type="text" placeholder="🔍  Search products..." oninput="applyFilters()" id="searchInput">
+  <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+  <button class="filter-btn" onclick="setFilter('in', this)">In Stock</button>
+  <button class="filter-btn" onclick="setFilter('low', this)">Low Stock</button>
+  <button class="filter-btn" onclick="setFilter('out', this)">Out of Stock</button>
+</div>
+<div class="toolbar" style="padding-top:0;gap:6px;">
+  <span style="font-size:11px;color:#aaa;letter-spacing:1px;text-transform:uppercase;font-weight:600;white-space:nowrap;">Size:</span>
+  <button class="size-filter-btn active" data-size="all" onclick="setSizeFilter('all')">All Sizes</button>
+  <button class="size-filter-btn" data-size="38" onclick="setSizeFilter('38')">38</button>
+  <button class="size-filter-btn" data-size="40" onclick="setSizeFilter('40')">40</button>
+  <button class="size-filter-btn" data-size="42" onclick="setSizeFilter('42')">42</button>
+  <button class="size-filter-btn" data-size="44" onclick="setSizeFilter('44')">44</button>
+  <button class="size-filter-btn" data-size="46" onclick="setSizeFilter('46')">46</button>
+  <button class="size-filter-btn" data-size="Plus" onclick="setSizeFilter('Plus')">Plus</button>
+</div>
+
+<!-- Grid -->
+<div class="grid" id="productGrid"></div>
+
+<!-- Lightbox -->
+<div id="lightbox" onclick="closeLightbox()">
+  <button id="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img id="lightbox-img" src="" alt="" onclick="event.stopPropagation()">
+  <div id="lightbox-name"></div>
+</div>
+
+<!-- Add Product Modal -->
+<div class="modal-overlay" id="addProductModal">
+  <div class="modal">
+    <h2>Add New Product</h2>
+    <p class="modal-sub">Fill in the product details below</p>
+    <div class="modal-field">
+      <label>Product Name *</label>
+      <input type="text" id="np-name" placeholder="e.g. Red Silk Kurtha">
+    </div>
+    <div class="modal-field">
+      <label>Price (Rs.)</label>
+      <input type="number" id="np-price" placeholder="e.g. 5500">
+    </div>
+    <div class="modal-field">
+      <label>Google Drive Image Link</label>
+      <input type="text" id="np-img" placeholder="https://drive.google.com/file/d/...">
+      <div class="drive-hint">Paste any Google Drive sharing link — make sure it's set to "Anyone can view"</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('addProductModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addProduct()">Add Product</button>
+    </div>
+  </div>
+</div>
+
+<!-- Image Edit Modal -->
+<div class="modal-overlay" id="imgModal">
+  <div class="modal">
+    <h2>Update Product Image</h2>
+    <p class="modal-sub" id="imgModal-name"></p>
+    <div class="modal-field">
+      <label>Google Drive Image Link</label>
+      <input type="text" id="img-url-input" placeholder="https://drive.google.com/file/d/...">
+      <div class="drive-hint">Paste the sharing link from Google Drive. File must be shared as "Anyone with the link can view".</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('imgModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveImage()">Save Image</button>
+    </div>
+  </div>
+</div>
+
+<!-- Color Modal -->
+<div class="modal-overlay" id="colorModal">
+  <div class="modal">
+    <h2>Add Color</h2>
+    <p class="modal-sub" id="colorModal-name"></p>
+    <div class="modal-field">
+      <label>Pick a preset</label>
+      <div class="color-presets" id="colorPresets"></div>
+    </div>
+    <div class="modal-field">
+      <label>Or type custom color name</label>
+      <input type="text" id="color-name-input" placeholder="e.g. Mustard Yellow">
+    </div>
+    <div class="modal-field">
+      <label>Color (hex)</label>
+      <input type="color" id="color-hex-input" value="#ff9900" style="width:60px;height:36px;border-radius:6px;border:1.5px solid #ddd;cursor:pointer;padding:2px;">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('colorModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveColor()">Add Color</button>
+    </div>
+  </div>
+</div>
+
+<!-- Image Search Modal -->
+<div class="modal-overlay" id="imgSearchModal">
+  <div class="modal" style="max-width:560px">
+    <h2>🔍 Photo Search</h2>
+    <p class="modal-sub">Upload a photo — matches by color &amp; text labels. No API needed for pixel mode.</p>
+    <div class="img-search-drop" id="imgSearchDrop"
+      ondragover="event.preventDefault();this.classList.add('drag-over')"
+      ondragleave="this.classList.remove('drag-over')"
+      ondrop="handleImgSearchDrop(event)">
+      <input type="file" accept="image/*" onchange="handleImgSearchFile(this.files[0])">
+      <div class="drop-icon">📷</div>
+      <p><b>Click or drag</b> a product photo here</p>
+      <p>Scans middle/lower portion of image — ignores top text overlays</p>
+    </div>
+    <div id="imgSearchPreview">
+      <img id="imgSearchThumb" src="" alt="">
+      <div class="color-swatch-row" id="colorSwatchRow" style="justify-content:center"></div>
+    </div>
+    <div id="imgSearchResults"></div>
+    <div id="apiKeySection" style="margin-top:12px;padding:10px 14px;background:#fffbeb;border-radius:10px;border:1px solid #fde68a;font-size:12px;color:#78350f;display:none">
+      💡 <b>Optional:</b> Add a free Gemini API key for smarter text-based matching (reads color labels in the image)
+      <div style="display:flex;gap:6px;margin-top:6px">
+        <input type="password" id="apiKeyInput" placeholder="AIza..." style="flex:1;padding:6px 10px;border:1.5px solid #fde68a;border-radius:7px;font-size:12px;outline:none">
+        <button class="api-save-btn" onclick="saveApiKey()">Save</button>
+      </div>
+    </div>
+    <div class="modal-actions" style="margin-top:12px">
+      <button class="btn btn-outline" onclick="closeModal('imgSearchModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script src="inventory.js"></script>
+<script src="inventory.imgsearch.js"></script>
+</body>
+</html>
